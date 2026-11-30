@@ -113,23 +113,24 @@ static void draw_reload_modal(void) {
     const char *sgr = options_chrome_sgr(CH_STATUS);
 
     printf("%s", sgr);
+    /* box-drawing characters (UTF-8, one cell each), same as the menu dropdown */
     gotoxy(x0, y0);
-    printf("+");
-    for (int i = 0; i < inner; i++) printf("-");
-    printf("+");
+    printf("\xe2\x94\x8c");                          /* top-left corner */
+    for (int i = 0; i < inner; i++) printf("\xe2\x94\x80");
+    printf("\xe2\x94\x90");                          /* top-right corner */
 
     for (int r = 0; r < nrows; r++) {
         int len = (int)strlen(rows[r]);
         if (len > inner) len = inner;   /* byte cut: a long UTF-8 name may split a character */
         int left = (inner - len) / 2;
         gotoxy(x0, y0 + 1 + r);
-        printf("|%*s%.*s%*s|", left, "", len, rows[r], inner - len - left, "");
+        printf("\xe2\x94\x82%*s%.*s%*s\xe2\x94\x82", left, "", len, rows[r], inner - len - left, "");
     }
 
     gotoxy(x0, y0 + h - 1);
-    printf("+");
-    for (int i = 0; i < inner; i++) printf("-");
-    printf("+");
+    printf("\xe2\x94\x94");                          /* bottom-left corner */
+    for (int i = 0; i < inner; i++) printf("\xe2\x94\x80");
+    printf("\xe2\x94\x98");                          /* bottom-right corner */
     printf("%s", options_base_sgr());
     fflush(stdout);
 }
