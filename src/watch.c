@@ -83,16 +83,61 @@ static void reload_from_disk(void) {
     show_message("Reloaded from disk.");
 }
 
-/* Asks whether to reload. Yes reloads; any other answer is remembered for this
-   disk state so the question is not repeated. */
-static void ask_reload(void) {
-    const char *msg = editor.modified
-        ? "File changed on disk. Reload and lose your changes? (Y)es / (N)o"
-        : "File changed on disk. Reload? (Y)es / (N)o";
+/* Centered modal: "File changed on disk". Only Y and N answer it; every other key,
+   Esc, Enter and mouse input is ignored so the question can't be dismissed by accident. */
+static void draw_reload_modal(void) {
+    const char *rows[] = {
+        "File changed on disk",
+        editor.filename,
+        editor.modified ? "Reload and lose your changes?" : "Reload from disk?",
+        "",
+        "(Y)es  /  (N)o"
+    };
+    int nrows = (int)(sizeof rows / sizeof rows[0]);
 
-    gotoxy(0, screen_h - 2);
-    printf("\x1b[7m%-*.*s%s", screen_w - 1, screen_w - 1, msg, options_base_sgr());
+    int inner = 0;
+    for (int i = 0; i < nrows; i++) {
+        int l = (int)strlen(rows[i]);
+        if (l > inner) inner = l;
+    }
+    if (inner > screen_w - 4) inner = screen_w - 4;   /* keep a margin each side */
+    if (inner < 1) inner = 1;
+
+    int w = inner + 2;
+    int h = nrows + 2;
+    int x0 = (screen_w - w) / 2;
+    int y0 = (screen_h - h) / 2;
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+
+    const char *sgr = options_chrome_sgr(CH_STATUS);
+
+    printf("%s", sgr);
+    gotoxy(x0, y0);
+    printf("+");
+    for (int i = 0; i < inner; i++) printf("-");
+    printf("+");
+
+    for (int r = 0; r < nrows; r++) {
+        int len = (int)strlen(rows[r]);
+        if (len > inner) len = inner;   /* byte cut: a long UTF-8 name may split a character */
+        int left = (inner - len) / 2;
+        gotoxy(x0, y0 + 1 + r);
+        printf("|%*s%.*s%*s|", left, "", len, rows[r], inner - len - left, "");
+    }
+
+    gotoxy(x0, y0 + h - 1);
+    printf("+");
+    for (int i = 0; i < inner; i++) printf("-");
+    printf("+");
+    printf("%s", options_base_sgr());
     fflush(stdout);
+}
+
+/* Asks whether to reload. Y reloads; N keeps the buffer and stops asking about this
+   disk state. Any other key is ignored. */
+static void ask_reload(void) {
+    draw_reload_modal();
 
     while (1) {
         int c = getch_prompt();
@@ -100,11 +145,11 @@ static void ask_reload(void) {
             reload_from_disk();
             return;
         }
-        if (c == -1) continue;   /* POSIX read timeout (VTIME), not an answer: keep waiting */
-        if (c == 'n' || c == 'N' || c == 27) {
+        if (c == 'n' || c == 'N') {
             watch_record();   /* keep the buffer; stop asking about this change */
             return;
         }
+        /* everything else (including -1 read timeouts and Esc) is ignored */
     }
 }
 
