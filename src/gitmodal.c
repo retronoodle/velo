@@ -46,10 +46,13 @@
 
 static const char COMMIT_SYSTEM[] =
     "Write a git commit message for the changes below: a file list, then the diff (which may be "
-    "cut short, but every file is in the list). Format: a subject line in imperative mood, max 72 "
-    "characters, no prefix, no trailing period; then a blank line; then one '- ' bullet per "
-    "distinct change, each under 72 characters, covering every file in the list. No quotes, no "
-    "code fences. Output only the message.";
+    "cut short, but every file is in the list). First work out the big picture: what the changes "
+    "accomplish together and why, not just what was touched. Format: a subject line in imperative "
+    "mood, max 72 characters, no prefix, no trailing period, naming that overall goal (not a single "
+    "file or the first change); then a blank line; then a short paragraph (1-3 sentences, lines "
+    "under 72 characters) explaining the overall purpose or motivation; then a blank line; then one "
+    "'- ' bullet per distinct change, each under 72 characters, covering every file in the list. "
+    "For a tiny change, skip the paragraph. No quotes, no code fences. Output only the message.";
 #define NAME_MAX_LEN 128   /* longest branch name we accept */
 
 static char *text_buf = NULL;   /* git status output; header and files point into it */
