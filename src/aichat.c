@@ -1306,6 +1306,14 @@ int aichat_key(int key) {
         return 1;
     case KEY_TAB: return 1;
     /* Editor-only commands must not act on the document while the chat has focus. */
+    case KEY_HOME: case KEY_SHIFT_HOME:
+    case KEY_END: case KEY_SHIFT_END:
+    case KEY_PGUP: case KEY_SHIFT_PGUP:
+    case KEY_PGDN: case KEY_SHIFT_PGDN:
+    case KEY_WORD_LEFT: case KEY_SHIFT_WORD_LEFT:
+    case KEY_WORD_RIGHT: case KEY_SHIFT_WORD_RIGHT:
+    case KEY_DOC_START: case KEY_SHIFT_DOC_START:
+    case KEY_DOC_END: case KEY_SHIFT_DOC_END:
     case KEY_CTRL_X: case KEY_CTRL_C: case KEY_CTRL_A: case KEY_CTRL_Y:
     case KEY_SHIFT_LEFT: case KEY_SHIFT_RIGHT:
     case KEY_BLOCK_UP: case KEY_BLOCK_DOWN: case KEY_BLOCK_LEFT: case KEY_BLOCK_RIGHT:

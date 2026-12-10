@@ -12,6 +12,12 @@ void reset_document(void);
 void init_editor(void);
 void adjust_scroll(void);
 void move_cursor(int dx, int dy);
+void cursor_home(void);
+void cursor_end(int selecting);
+void cursor_page(int dir);     /* -1 up, 1 down */
+void cursor_word(int dir);     /* -1 left, 1 right */
+void cursor_doc_start(void);
+void cursor_doc_end(void);
 int line_rows(int y);                          /* screen rows line y takes (1 unless word wrap is on) */
 void cursor_set_wrapped(int y, int row, int col);   /* cursor to a wrap row and column within it */
 void insert_utf8(const char *s, int n);   /* one whole character, n bytes */

@@ -217,6 +217,132 @@ void move_cursor(int dx, int dy) {
     adjust_scroll();
 }
 
+/* ---- Longer cursor moves (Home/End, paging, words, file ends) ---- */
+
+static void cursor_moved(void) {
+    undo_break_group();
+    adjust_scroll();
+}
+
+/* Home: the line's start, or the screen row's when word wrap is on. */
+void cursor_home(void) {
+    Line *ln = &editor.lines[editor.cursor_y];
+    if (options.wrap) {
+        int crow, ccol;
+        utf8_wrap_cursor(ln->text, ln->len, text_w(), editor.cursor_x, &crow, &ccol);
+        cursor_set_wrapped(editor.cursor_y, crow, 0);
+    } else {
+        editor.cursor_x = 0;
+    }
+    cursor_moved();
+}
+
+/* End: the line's end, or the screen row's when word wrap is on. The offset
+   after a wrapped row's last character belongs to the next row, so plain End
+   stops before that character (again goes to the line's end), while a
+   selection goes past it so the character is included. */
+void cursor_end(int selecting) {
+    Line *ln = &editor.lines[editor.cursor_y];
+    if (options.wrap) {
+        int crow, ccol, start, end, c0;
+        utf8_wrap_cursor(ln->text, ln->len, text_w(), editor.cursor_x, &crow, &ccol);
+        utf8_wrap_row(ln->text, ln->len, text_w(), crow, &start, &end, &c0);
+        int last = end < ln->len ? utf8_prev(ln->text, ln->len, end) : end;
+        if (selecting) editor.cursor_x = end;
+        else editor.cursor_x = editor.cursor_x == last ? ln->len : last;
+    } else {
+        editor.cursor_x = ln->len;
+    }
+    cursor_moved();
+}
+
+/* Word wrap paging: move `rows` screen rows, keeping the column and the
+   cursor's place on screen. */
+static void cursor_page_wrapped(int dir, int rows) {
+    int y = editor.cursor_y, row, col;
+    Line *ln = &editor.lines[y];
+    utf8_wrap_cursor(ln->text, ln->len, text_w(), editor.cursor_x, &row, &col);
+
+    int screen_row = row;
+    for (int f = editor.scroll_y; f < y; f++) screen_row += line_rows(f);
+
+    for (int i = 0; i < rows; i++) {
+        if (dir > 0) {
+            if (row + 1 < line_rows(y)) row++;
+            else if (y + 1 < editor.line_count) { y++; row = 0; }
+        } else {
+            if (row > 0) row--;
+            else if (y > 0) { y--; row = line_rows(y) - 1; }
+        }
+    }
+    cursor_set_wrapped(y, row, col);
+
+    /* New top line: as far above the cursor as the old one was */
+    int top = y, used = row;
+    while (top > 0 && used + line_rows(top - 1) <= screen_row) used += line_rows(--top);
+
+    if (dir > 0) {
+        /* Don't scroll past the point where the last line reaches the bottom */
+        int max_top = editor.line_count - 1, below = line_rows(max_top);
+        while (max_top > 0 && below + line_rows(max_top - 1) <= TEXT_ROWS)
+            below += line_rows(--max_top);
+        if (max_top < editor.scroll_y) max_top = editor.scroll_y;
+        if (top > max_top) top = max_top;
+    }
+    editor.scroll_y = top;
+    cursor_moved();
+}
+
+/* PgUp (dir -1) / PgDn (dir 1): move the cursor and the view by one screen less a row. */
+void cursor_page(int dir) {
+    int rows = TEXT_ROWS > 1 ? TEXT_ROWS - 1 : 1;
+    if (options.wrap) {
+        cursor_page_wrapped(dir, rows);
+        return;
+    }
+    int top = editor.scroll_y + dir * rows;
+    if (dir > 0) {
+        /* Don't scroll past the point where the last line reaches the bottom */
+        int max_top = editor.line_count - TEXT_ROWS;
+        if (max_top < editor.scroll_y) max_top = editor.scroll_y;
+        if (top > max_top) top = max_top;
+    }
+    editor.scroll_y = top < 0 ? 0 : top;
+    move_cursor(0, dir * rows);
+}
+
+/* Ctrl+Left (dir -1) / Ctrl+Right (dir 1): by word, crossing line breaks. */
+void cursor_word(int dir) {
+    Line *ln = &editor.lines[editor.cursor_y];
+    if (dir < 0) {
+        if (editor.cursor_x > 0) {
+            editor.cursor_x = utf8_word_left(ln->text, ln->len, editor.cursor_x);
+        } else if (editor.cursor_y > 0) {
+            editor.cursor_x = editor.lines[--editor.cursor_y].len;
+        }
+    } else {
+        if (editor.cursor_x < ln->len) {
+            editor.cursor_x = utf8_word_right(ln->text, ln->len, editor.cursor_x);
+        } else if (editor.cursor_y + 1 < editor.line_count) {
+            editor.cursor_y++;
+            editor.cursor_x = 0;
+        }
+    }
+    cursor_moved();
+}
+
+void cursor_doc_start(void) {
+    editor.cursor_y = 0;
+    editor.cursor_x = 0;
+    cursor_moved();
+}
+
+void cursor_doc_end(void) {
+    editor.cursor_y = editor.line_count - 1;
+    editor.cursor_x = editor.lines[editor.cursor_y].len;
+    cursor_moved();
+}
+
 /* ---- Raw mutations: change the text only, never record undo ---- */
 
 void raw_insert_text(int y, int x, const char *s, int n) {

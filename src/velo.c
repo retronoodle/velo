@@ -224,6 +224,23 @@ int main(int argc, char *argv[]) {
             case KEY_LEFT: sel_clear(); move_cursor(-1, 0); break;
             case KEY_RIGHT: sel_clear(); move_cursor(1, 0); break;
 
+            case KEY_HOME: sel_clear(); cursor_home(); break;
+            case KEY_END: sel_clear(); cursor_end(0); break;
+            case KEY_PGUP: sel_clear(); cursor_page(-1); break;
+            case KEY_PGDN: sel_clear(); cursor_page(1); break;
+            case KEY_WORD_LEFT: sel_clear(); cursor_word(-1); break;
+            case KEY_WORD_RIGHT: sel_clear(); cursor_word(1); break;
+            case KEY_DOC_START: sel_clear(); cursor_doc_start(); break;
+            case KEY_DOC_END: sel_clear(); cursor_doc_end(); break;
+            case KEY_SHIFT_HOME: sel_extend(); cursor_home(); break;
+            case KEY_SHIFT_END: sel_extend(); cursor_end(1); break;
+            case KEY_SHIFT_PGUP: sel_extend(); cursor_page(-1); break;
+            case KEY_SHIFT_PGDN: sel_extend(); cursor_page(1); break;
+            case KEY_SHIFT_WORD_LEFT: sel_extend(); cursor_word(-1); break;
+            case KEY_SHIFT_WORD_RIGHT: sel_extend(); cursor_word(1); break;
+            case KEY_SHIFT_DOC_START: sel_extend(); cursor_doc_start(); break;
+            case KEY_SHIFT_DOC_END: sel_extend(); cursor_doc_end(); break;
+
             case KEY_F1: show_help(); break;
 
             case KEY_CTRL_N: sel_clear(); do_new(); break;

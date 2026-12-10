@@ -132,6 +132,22 @@ int main(void) {
     utf8_wrap_cursor(tw4, 4, 4, 2, &r, &c);   /* cursor before the 'b' is on row 1 col 0 */
     CHECK(r == 1 && c == 0);
 
+    /* word movement on "  foo_1 += bar" */
+    const char *w = "  foo_1 += bar";
+    CHECK(utf8_word_right(w, 14, 0) == 7);     /* skips leading blanks, ends after foo_1 */
+    CHECK(utf8_word_right(w, 14, 7) == 10);    /* punctuation is its own run */
+    CHECK(utf8_word_right(w, 14, 10) == 14);
+    CHECK(utf8_word_right(w, 14, 14) == 14);
+    CHECK(utf8_word_left(w, 14, 14) == 11);
+    CHECK(utf8_word_left(w, 14, 11) == 8);
+    CHECK(utf8_word_left(w, 14, 8) == 2);
+    CHECK(utf8_word_left(w, 14, 2) == 0);
+    CHECK(utf8_word_left(w, 14, 0) == 0);
+    /* multi-byte characters stay whole: "é日 x" */
+    const char *mw = "\xC3\xA9\xE6\x97\xA5 x";
+    CHECK(utf8_word_right(mw, 7, 0) == 5);
+    CHECK(utf8_word_left(mw, 7, 5) == 0);
+
     if (failures == 0) printf("utf8 tests passed\n");
     return failures ? 1 : 0;
 }

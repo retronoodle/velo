@@ -472,7 +472,7 @@ int getch_cp() {
     }
 }
 
-/* Y/N and Esc prompts. An Esc answers the prompt, but the rest of what it
+/* Prompts (Y/N, text input, help). An Esc answers the prompt, but the rest of what it
    started must not be typed later: an Alt+key chord (ESC then a printable byte)
    or an arrow's CSI sequence (ESC [ ... final). getch_cp() puts those bytes back,
    so eat them here. A second Esc is left for the next read. */
@@ -507,6 +507,7 @@ int read_key_wait(int ms) {
     if (ch == MOUSE_CH) return KEY_MOUSE;
     int shift = (ctrl & SHIFT_PRESSED) != 0;
     int alt = (ctrl & LEFT_ALT_PRESSED) != 0;
+    int ctl = (ctrl & (LEFT_CTRL_PRESSED | RIGHT_CTRL_PRESSED)) != 0;
 
     /* Keys with no character: arrows, function keys, Insert/Delete */
     if (ch == 0) {
@@ -518,6 +519,18 @@ int read_key_wait(int ms) {
                 case VK_RIGHT: return KEY_BLOCK_RIGHT;
             }
         }
+        switch (vk) {
+            case VK_HOME:
+                if (ctl) return shift ? KEY_SHIFT_DOC_START : KEY_DOC_START;
+                return shift ? KEY_SHIFT_HOME : KEY_HOME;
+            case VK_END:
+                if (ctl) return shift ? KEY_SHIFT_DOC_END : KEY_DOC_END;
+                return shift ? KEY_SHIFT_END : KEY_END;
+            case VK_PRIOR:  return shift ? KEY_SHIFT_PGUP : KEY_PGUP;
+            case VK_NEXT:   return shift ? KEY_SHIFT_PGDN : KEY_PGDN;
+        }
+        if (ctl && vk == VK_LEFT)  return shift ? KEY_SHIFT_WORD_LEFT : KEY_WORD_LEFT;
+        if (ctl && vk == VK_RIGHT) return shift ? KEY_SHIFT_WORD_RIGHT : KEY_WORD_RIGHT;
         switch (vk) {
             case VK_UP:     return shift ? KEY_SHIFT_UP : KEY_UP;
             case VK_DOWN:   return shift ? KEY_SHIFT_DOWN : KEY_DOWN;
@@ -675,6 +688,29 @@ static int read_paste(void) {
     return KEY_PASTE;
 }
 
+/* A modified navigation key: ESC[<num>;<mod><final>. mod is '2' Shift, '5' Ctrl,
+   '6' Ctrl+Shift. Returns -1 for anything else (Shift+arrows are handled by the caller). */
+static int modified_nav_key(int num, int mod, int final) {
+    if (mod != '2' && mod != '5' && mod != '6') return -1;
+    int shift = mod != '5';
+    int ctl = mod != '2';
+    int home = final == 'H' || (final == '~' && (num == 1 || num == 7));
+    int end = final == 'F' || (final == '~' && (num == 4 || num == 8));
+    if (home) {
+        if (ctl) return shift ? KEY_SHIFT_DOC_START : KEY_DOC_START;
+        return KEY_SHIFT_HOME;
+    }
+    if (end) {
+        if (ctl) return shift ? KEY_SHIFT_DOC_END : KEY_DOC_END;
+        return KEY_SHIFT_END;
+    }
+    if (final == '~' && num == 5) return shift ? KEY_SHIFT_PGUP : KEY_PGUP;
+    if (final == '~' && num == 6) return shift ? KEY_SHIFT_PGDN : KEY_PGDN;
+    if (ctl && final == 'C') return shift ? KEY_SHIFT_WORD_RIGHT : KEY_WORD_RIGHT;
+    if (ctl && final == 'D') return shift ? KEY_SHIFT_WORD_LEFT : KEY_WORD_LEFT;
+    return -1;
+}
+
 static int read_key_any(void) {
     if (g_winch) {            /* resized since the last key: report it first */
         g_winch = 0;
@@ -749,6 +785,9 @@ static int read_key_any(void) {
                         /* Modified key, e.g. ESC[1;2A is Shift+Up */
                         int m = getch_impl();
                         int f = getch_impl();
+                        digits[idx] = '\0';
+                        int nav = modified_nav_key(atoi(digits), m, f);
+                        if (nav != -1) return nav;
                         if (m == '2') {
                             switch (f) {
                                 case 'A': return KEY_SHIFT_UP;
@@ -770,6 +809,10 @@ static int read_key_any(void) {
                         digits[idx] = '\0';
                         int num = atoi(digits);
                         switch (num) {
+                            case 1:  case 7: return KEY_HOME;   // ESC[1~ / ESC[7~
+                            case 4:  case 8: return KEY_END;    // ESC[4~ / ESC[8~
+                            case 5:  return KEY_PGUP;   // ESC[5~
+                            case 6:  return KEY_PGDN;   // ESC[6~
                             case 2:  return KEY_INSERT; // ESC[2~
                             case 3:  return KEY_DELETE; // ESC[3~
                             case 11: return KEY_F1;     // ESC[11~
@@ -795,6 +838,8 @@ static int read_key_any(void) {
                 case 'B': return KEY_DOWN;
                 case 'C': return KEY_RIGHT;
                 case 'D': return KEY_LEFT;
+                case 'H': return KEY_HOME;
+                case 'F': return KEY_END;
                 default:  return -1;
             }
         }
@@ -806,6 +851,8 @@ static int read_key_any(void) {
             case 'Q': return KEY_F2; // ESCOQ
             case 'R': return KEY_F3; // ESCOR
             case 'S': return KEY_F4; // ESCOS
+            case 'H': return KEY_HOME;
+            case 'F': return KEY_END;
             default:  return -1;
         }
     } else {

@@ -32,6 +32,13 @@ int utf8_next(const char *text, int len, int i);
 /* Byte offset of the start of the character before i (i > 0). */
 int utf8_prev(const char *text, int len, int i);
 
+/* Word class of a byte: 0 word (letters, digits, '_', any non-ASCII byte),
+   1 blank, 2 punctuation. Runs of one class make up a word. */
+int utf8_word_class(unsigned char c);
+/* Start of the run before i / end of the run after i, skipping blanks first. */
+int utf8_word_left(const char *text, int len, int i);
+int utf8_word_right(const char *text, int len, int i);
+
 /* Display column of byte offset i on a line. */
 int utf8_col(const char *text, int len, int i);
 

@@ -16,7 +16,7 @@ void set_cursor_visibility(int visible);
 int kbhit(void);
 int getch_impl(void);
 int getch_cp(void);     /* next typed character as a Unicode code point, 0 for non-text keys, -1 on EOF */
-int getch_prompt(void); /* getch_cp() for Y/N prompts: an Esc also eats the Alt+key or arrow bytes that follow it */
+int getch_prompt(void); /* getch_cp() for prompts: an Esc also eats the Alt+key or arrow bytes that follow it */
 
 #ifdef _WIN32
 void configure_console(void);
@@ -47,6 +47,23 @@ void set_line_wrap(int enable);
 #define KEY_BLOCK_RIGHT (KEY_BASE + 1023)
 #define KEY_INSERT (KEY_BASE + 1020)
 #define KEY_DELETE (KEY_BASE + 1021)
+/* Navigation: Home/End, PgUp/PgDn, Ctrl+Left/Right (words), Ctrl+Home/End (file), and with Shift */
+#define KEY_HOME (KEY_BASE + 1030)
+#define KEY_END (KEY_BASE + 1031)
+#define KEY_PGUP (KEY_BASE + 1032)
+#define KEY_PGDN (KEY_BASE + 1033)
+#define KEY_WORD_LEFT (KEY_BASE + 1034)
+#define KEY_WORD_RIGHT (KEY_BASE + 1035)
+#define KEY_DOC_START (KEY_BASE + 1036)
+#define KEY_DOC_END (KEY_BASE + 1037)
+#define KEY_SHIFT_HOME (KEY_BASE + 1038)
+#define KEY_SHIFT_END (KEY_BASE + 1039)
+#define KEY_SHIFT_PGUP (KEY_BASE + 1040)
+#define KEY_SHIFT_PGDN (KEY_BASE + 1041)
+#define KEY_SHIFT_WORD_LEFT (KEY_BASE + 1042)
+#define KEY_SHIFT_WORD_RIGHT (KEY_BASE + 1043)
+#define KEY_SHIFT_DOC_START (KEY_BASE + 1044)
+#define KEY_SHIFT_DOC_END (KEY_BASE + 1045)
 #define KEY_F1 (KEY_BASE + 1101)
 #define KEY_F2 (KEY_BASE + 1102)
 #define KEY_F3 (KEY_BASE + 1103)

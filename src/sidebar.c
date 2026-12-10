@@ -712,6 +712,14 @@ int sidebar_key(int key) {
     case KEY_CTRL_C: do_copy(); return 1;
     case KEY_CTRL_V: do_paste(); return 1;
     /* Editor-only commands must not act on the document while the sidebar has focus. */
+    case KEY_HOME: case KEY_SHIFT_HOME:
+    case KEY_END: case KEY_SHIFT_END:
+    case KEY_PGUP: case KEY_SHIFT_PGUP:
+    case KEY_PGDN: case KEY_SHIFT_PGDN:
+    case KEY_WORD_LEFT: case KEY_SHIFT_WORD_LEFT:
+    case KEY_WORD_RIGHT: case KEY_SHIFT_WORD_RIGHT:
+    case KEY_DOC_START: case KEY_SHIFT_DOC_START:
+    case KEY_DOC_END: case KEY_SHIFT_DOC_END:
     case KEY_BACKSPACE: case KEY_DELETE: case KEY_TAB: case KEY_INSERT:
     case KEY_CTRL_X: case KEY_CTRL_A: case KEY_CTRL_Y:
     case KEY_SHIFT_UP: case KEY_SHIFT_DOWN: case KEY_SHIFT_LEFT: case KEY_SHIFT_RIGHT:

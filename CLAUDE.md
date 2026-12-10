@@ -99,6 +99,7 @@ Key abstracted functions:
 The editor normalizes all keyboard input through `read_key()` which returns unified key codes:
 - Standard keys (KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, etc.)
 - Function keys (KEY_F1-F10)
+- Navigation keys (KEY_HOME, KEY_END, KEY_PGUP, KEY_PGDN, KEY_WORD_LEFT/RIGHT for Ctrl+arrows, KEY_DOC_START/END for Ctrl+Home/End, each with a KEY_SHIFT_ form). The moves are `cursor_*` in buffer.c. `aichat_key` and `sidebar_key` must swallow any editor-only key, or it falls through to the document
 - Special keys (KEY_ESC, KEY_ENTER, KEY_BACKSPACE, KEY_TAB, KEY_INSERT, KEY_DELETE)
 
 This fixes cross-platform issues like:

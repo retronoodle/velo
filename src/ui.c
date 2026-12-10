@@ -545,7 +545,7 @@ static int prompt_impl(const char *msg, char *buf, int size, int mask, int prefi
     set_cursor_visibility(1);
 
     while (1) {
-        int c = getch_cp();                  /* 0 = non-text key, -1 = nothing usable */
+        int c = getch_prompt();              /* 0 = non-text key, -1 = nothing usable */
         if (c < 0) continue;
         if (c == 13 || c == 10) break;
         if (c == KEY_PASTE) {                // pasted text: first line only, appended
@@ -665,7 +665,11 @@ void show_help(void) {
     printf("  Text is only sent when you use an AI feature.\n\n");
     printf("Editing:\n");
     printf("  Arrow Keys      - Move cursor\n");
-    printf("  Shift+Arrows    - Select text\n");
+    printf("  Home / End      - Start / end of line\n");
+    printf("  PgUp / PgDn     - Up / down one screen\n");
+    printf("  Ctrl+Left/Right - Previous / next word\n");
+    printf("  Ctrl+Home/End   - Start / end of file\n");
+    printf("  Shift+Arrows    - Select text (Shift works with the keys above too)\n");
     printf("  Alt+Shift+Arrows - Block (rectangular) select\n");
     printf("  Insert          - Toggle insert/overwrite mode\n");
     printf("  Delete          - Delete character\n");
@@ -675,6 +679,6 @@ void show_help(void) {
     printf("Files are read and saved as UTF-8.\n\n");
     printf("Press any key to continue...");
     fflush(stdout);
-    getch_cp();
+    getch_prompt();
     clear_screen();
 }

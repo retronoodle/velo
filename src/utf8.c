@@ -1,5 +1,7 @@
 /* UTF-8 helpers. Invalid bytes are treated as single one-column characters
    so they round-trip through the buffer unchanged. */
+#include <ctype.h>
+
 #include "utf8.h"
 
 int utf8_decode(const char *s, int len, int *cp) {
@@ -247,4 +249,27 @@ void utf8_wrap_cursor(const char *text, int len, int tw, int byte,
     if (row_col >= tw) row_col = tw - 1;
     *row = r;
     *col = row_col;
+}
+
+int utf8_word_class(unsigned char c) {
+    if (isalnum(c) || c == '_' || c >= 0x80) return 0;
+    if (c == ' ' || c == '\t') return 1;
+    return 2;
+}
+
+int utf8_word_left(const char *text, int len, int i) {
+    if (i > len) i = len;
+    while (i > 0 && utf8_word_class((unsigned char)text[i - 1]) == 1) i--;
+    if (i <= 0) return 0;
+    int cls = utf8_word_class((unsigned char)text[i - 1]);
+    while (i > 0 && utf8_word_class((unsigned char)text[i - 1]) == cls) i--;
+    return i;
+}
+
+int utf8_word_right(const char *text, int len, int i) {
+    while (i < len && utf8_word_class((unsigned char)text[i]) == 1) i++;
+    if (i >= len) return len;
+    int cls = utf8_word_class((unsigned char)text[i]);
+    while (i < len && utf8_word_class((unsigned char)text[i]) == cls) i++;
+    return i;
 }

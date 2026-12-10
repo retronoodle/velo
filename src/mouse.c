@@ -1,5 +1,4 @@
 /* Mouse input: maps screen cells to text positions and drives the menus. */
-#include <ctype.h>
 #include <string.h>
 
 #include "editor.h"
@@ -63,23 +62,15 @@ static void cursor_to_cell(int x, int y) {
     editor.cursor_x = utf8_byte_at_col(ln->text, ln->len, editor.scroll_x + tx);
 }
 
-/* Selects the word under the cursor. Words are runs of letters, digits, '_' and
-   non-ASCII bytes; spaces and other punctuation form their own runs. Every byte of
-   a multi-byte UTF-8 character is in the word class, so a character is never split. */
-static int word_class(unsigned char c) {
-    if (isalnum(c) || c == '_' || c >= 0x80) return 0;
-    if (c == ' ' || c == '\t') return 1;
-    return 2;
-}
-
+/* Selects the word under the cursor (see utf8_word_class). */
 static void select_word_at_cursor(void) {
     Line *ln = &editor.lines[editor.cursor_y];
     if (editor.cursor_x >= ln->len) return;   /* past the end: nothing to select */
 
-    int cls = word_class((unsigned char)ln->text[editor.cursor_x]);
+    int cls = utf8_word_class((unsigned char)ln->text[editor.cursor_x]);
     int start = editor.cursor_x, end = editor.cursor_x;
-    while (start > 0 && word_class((unsigned char)ln->text[start - 1]) == cls) start--;
-    while (end < ln->len && word_class((unsigned char)ln->text[end]) == cls) end++;
+    while (start > 0 && utf8_word_class((unsigned char)ln->text[start - 1]) == cls) start--;
+    while (end < ln->len && utf8_word_class((unsigned char)ln->text[end]) == cls) end++;
 
     sel_clear();
     editor.cursor_x = start;
