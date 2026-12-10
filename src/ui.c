@@ -372,15 +372,21 @@ static void draw_tab_bar(void) {
         int active = (i == tab_current());
         const char *sgr = active ? options_chrome_sgr(CH_TAB_ACT) : bar;
         fb_puts(sgr);
-        /* Labels end with "* " when the tab has unsaved changes: color the marker */
-        int marked = n >= 2 && label[n - 2] == '*';
-        fb_write(label, marked ? n - 2 : n);
+        /* Label is " name[*]" + TAB_TAIL (" │× "): the name, then the divider and close button, dimmed */
+        int tail = (int)strlen(TAB_TAIL);
+        int name_n = n - tail;
+        int marked = name_n >= 2 && label[name_n - 1] == '*';
+        fb_write(label, marked ? name_n - 1 : name_n);
         if (marked) {
             fb_puts(options_chrome_sgr(CH_WARN));
-            fb_write(label + n - 2, 1);
+            fb_write(label + name_n - 1, 1);
             fb_puts(sgr);
-            fb_write(label + n - 1, 1);
         }
+        fb_write(label + name_n, 1);          /* space */
+        fb_puts("\x1b[2m");                   /* dim the divider */
+        fb_write(label + name_n + 1, 3);      /* │ */
+        fb_puts(sgr);
+        fb_write(label + name_n + 4, 3);      /* × and the space after it */
         x += w;
     }
     fb_puts(bar);

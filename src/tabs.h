@@ -32,5 +32,9 @@ void tab_close_current(void);         /* discards the active tab; caller handles
 void tab_bar_range(int *first, int *end);             /* visible tabs: first <= i < end */
 int tab_bar_label(int i, char *buf, int size);        /* text drawn for tab i; returns its length */
 int tab_bar_hit(int x);                               /* tab under column x, or -1 */
+int tab_bar_close_hit(int x);                         /* 1 when column x is on the close (x) of the tab under it */
+
+/* Text after a tab's name: divider and close button. The label is " name[*]" followed by this. */
+#define TAB_TAIL " \xE2\x94\x82\xC3\x97 "             /* " │× " : 4 cells, 7 bytes */
 
 #endif

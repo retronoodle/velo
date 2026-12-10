@@ -229,7 +229,7 @@ int tab_bar_label(int i, char *buf, int size) {
         n = TAB_NAME_MAX;
         while (n > 0 && ((unsigned char)base[n] & 0xC0) == 0x80) n--;   /* stay on a character */
     }
-    snprintf(buf, size, " %.*s%s ", n, base, tab_doc(i)->modified ? "*" : "");
+    snprintf(buf, size, " %.*s%s" TAB_TAIL, n, base, tab_doc(i)->modified ? "*" : "");
     return (int)strlen(buf);
 }
 
@@ -270,4 +270,17 @@ int tab_bar_hit(int x) {
         start += w;
     }
     return -1;
+}
+
+/* The × is the second-last cell of a label (then one space). Only that cell closes. */
+int tab_bar_close_hit(int x) {
+    int first, end;
+    tab_bar_range(&first, &end);
+    int start = 0;
+    for (int i = first; i < end; i++) {
+        int w = label_cells(i);
+        if (x >= start && x < start + w) return x == start + w - 2;
+        start += w;
+    }
+    return 0;
 }

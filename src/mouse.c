@@ -23,6 +23,9 @@ static int dragging = 0;
 static int click_pending = 0;
 static unsigned long last_click_ms = 0;
 static int last_click_x = 0, last_click_y = 0;
+/* The last press on a tab's × (tab bar), so a double-click on it closes one tab, not two. */
+static unsigned long tab_close_click_ms = 0;
+static int tab_close_click_x = 0;
 
 /* Text rows are TEXT_TOP .. screen_h-3. Row 0 is the menu bar, TAB_ROW the tab bar;
    the last two are the message and status rows. */
@@ -171,8 +174,25 @@ int mouse_handle(const MouseEvent *ev) {
     if (ev->kind == MEV_PRESS && ev->y == TAB_ROW) {
         dragging = 0;
         int i = tab_bar_hit(ev->x);
-        if (i >= 0) tab_switch(i);
-        return ACT_NONE;
+        if (i < 0) {
+            tab_close_click_ms = 0;
+            return ACT_NONE;
+        }
+        int close = tab_bar_close_hit(ev->x);   /* read before the switch moves the bar */
+        /* The second press of a double-click on × would hit the next tab's × after the
+           bar re-lays out, so swallow it: a repeat × press at the same cell is ignored */
+        if (close) {
+            unsigned long now = term_ticks_ms();
+            int repeat = tab_close_click_ms && now - tab_close_click_ms <= DOUBLE_CLICK_MS
+                      && ev->x == tab_close_click_x;
+            tab_close_click_ms = now;   /* a rapid run of presses on one × is swallowed, not just the second */
+            tab_close_click_x = ev->x;
+            if (repeat) return ACT_NONE;
+        } else {
+            tab_close_click_ms = 0;
+        }
+        tab_switch(i);
+        return close ? ACT_CLOSE_TAB : ACT_NONE;   /* the × closes it, prompting if modified */
     }
 
     switch (ev->kind) {
