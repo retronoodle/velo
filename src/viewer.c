@@ -260,7 +260,7 @@ static void draw(const char *title, const Rows *r, int top) {
         else put_row(1 + i, options_base_sgr(), "");
     }
     put_row(screen_h - 2, options_base_sgr(), "");
-    put_row(screen_h - 1, options_chrome_sgr(CH_STATUS), " Up/Down Scroll  Esc Close");
+    put_row(screen_h - 1, options_chrome_sgr(CH_STATUS), " Up/Down/Wheel Scroll  Esc Close");
     fb_flush();
 }
 
@@ -277,16 +277,30 @@ static void view_impl(const char *title, const char *text, SynLang lang, int dif
     draw(title, &r, top);
 
     while (1) {
-        int key = read_key();
+        int key = read_key_wait(-1);   /* not read_key(): it swallows mouse events */
         int page = text_rows();
         int max_top = r.n - page;
         if (max_top < 0) max_top = 0;
 
-        /* -1 is an idle timeout on POSIX (read_key returns it every ~100 ms), not a close */
+        /* -1 is an unmapped key (e.g. Alt released), not a close */
+        if (key == -1) continue;
         if (key == KEY_ESC || key == KEY_ENTER || key == 'q' || key == 'Q') break;
 
         if (key == KEY_UP) { if (top > 0) top--; }
         else if (key == KEY_DOWN) { if (top < max_top) top++; }
+        else if (key == KEY_MOUSE) {
+            MouseEvent ev;
+            term_get_mouse(&ev);
+            if (ev.kind == MEV_WHEEL_UP) {
+                top -= 3;
+                if (top < 0) top = 0;
+            } else if (ev.kind == MEV_WHEEL_DOWN) {
+                top += 3;
+                if (top > max_top) top = max_top;
+            } else {
+                continue;   /* clicks and drags do nothing here */
+            }
+        }
         else if (key == KEY_RESIZE) {
             term_update_size();
             if (screen_w != last_w || screen_h != last_h) {
