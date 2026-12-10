@@ -1167,13 +1167,15 @@ static void do_draft_commit(void) {
     char *diff = NULL;
     if (get_diff(&diff) != 0) return;
 
-    /* The panel has its own layout, so no aiwait spinner here: just its message line */
+    /* The panel's message row is the same row aiwait draws on, so the spinner shows there */
     set_msg("Drafting commit message...");
     draw();
 
     char *reply = NULL;
     char err[256];
+    aiwait_begin("Drafting commit message...");
     int rc = ai_ask(COMMIT_SYSTEM, diff, &reply, err, sizeof err);
+    aiwait_end();
     free(diff);
     if (rc != 0) {
         set_msg(err);
@@ -1194,6 +1196,7 @@ static void do_draft_commit(void) {
 
     msgedit_set(&cmsg, draft);
     free(draft);
+    cmsg.cur = 0;    /* cursor at the top left so the draft reads from the top */
     dtop = 0;
     dleft = 0;
     box_open = 1;
