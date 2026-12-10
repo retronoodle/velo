@@ -250,6 +250,7 @@ static int text_rows(void) {
 
 static void draw(const char *title, const Rows *r, int top) {
     char head[256];
+    fb_reset();   /* else the screen behind is sent again first and shows past our rows */
     snprintf(head, sizeof head, " %s", title);
     put_row(0, options_chrome_sgr(CH_BAR), head);
 

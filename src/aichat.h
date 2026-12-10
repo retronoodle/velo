@@ -17,6 +17,9 @@ int aichat_focused(void);
 /* Takes the keyboard away from the chat (the file tree took it). */
 void aichat_unfocus(void);
 
+/* Hides the pane, keeping the chat (the agent pane is taking the slot). */
+void aichat_close(void);
+
 /* Alt+J / Edit > AI Chat: opens and focuses; when open, focuses it or (if focused) closes it. */
 void aichat_toggle(void);
 

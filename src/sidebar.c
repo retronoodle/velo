@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "editor.h"
+#include "agentpane.h"
 #include "aichat.h"
 #include "fileops.h"
 #include "filetree.h"
@@ -380,7 +381,7 @@ int sidebar_width(void) {
     int w = screen_w / 4;
     if (w < MIN_SIDE_W) w = MIN_SIDE_W;
     if (w > MAX_SIDE_W) w = MAX_SIDE_W;
-    if (screen_w - w - aichat_width() < MIN_REST_W) return 0;
+    if (screen_w - w - aichat_width() - agentpane_width() < MIN_REST_W) return 0;
     return w;
 }
 
@@ -414,9 +415,11 @@ void sidebar_toggle(void) {
         reveal_active();
         has_focus = 1;
         aichat_unfocus();
+        agentpane_unfocus();
     } else if (!has_focus) {
         has_focus = 1;
         aichat_unfocus();
+        agentpane_unfocus();
     } else {
         is_open = 0;
         has_focus = 0;
@@ -790,6 +793,7 @@ int sidebar_mouse(const MouseEvent *ev) {
     case MEV_PRESS: {
         has_focus = 1;
         aichat_unfocus();
+        agentpane_unfocus();
         if (!on_row) { click_pending = 0; return 1; }
         unsigned long now = term_ticks_ms();
         int dbl = click_pending && click_row == row && now - click_ms <= DOUBLE_CLICK_MS;
@@ -809,6 +813,7 @@ int sidebar_mouse(const MouseEvent *ev) {
     case MEV_RIGHT_PRESS:
         has_focus = 1;
         aichat_unfocus();
+        agentpane_unfocus();
         if (on_row) select_row(row);
         open_popup(ev->x, ev->y);
         return 1;

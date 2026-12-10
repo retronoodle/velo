@@ -22,6 +22,7 @@ velo is a regular editor you can use from a terminal, with the things you'd expe
 - **Crash recovery**: modified tabs are backed up every 30 seconds and offered back on next launch
 - **External change detection**: velo notices when the open file changes on disk and offers to reload it
 - **Git panel** (Alt+G): see status, stage and unstage files, view diffs, commit, push, switch and merge branches, and `git init` or create a GitHub repo from inside the editor
+- **Agent pane** (Alt+A): see the Claude Code, OpenCode and Kilo Code sessions working in this folder, what each is doing, and which one is waiting on you. It only reads the files those tools already write, only while the pane is open (Linux; macOS shows Claude Code only)
 - **Options** that persist in `~/.velo_config`: tab width, line endings, colour scheme, and more
 
 ### AI features (optional)
@@ -64,6 +65,7 @@ velo itself needs nothing else. A few features call out to tools already on your
 | Git panel | `git` (and `gh` for creating a GitHub repo) |
 | AI features | `curl` |
 | System clipboard paste on Linux | `wl-paste`, `xclip` or `xsel` |
+| OpenCode and Kilo cards in the agent pane | the system SQLite library (`libsqlite3`), loaded when needed and usually already installed |
 
 If a tool is missing, velo shows a one-line install hint in the message row. Install commands by OS:
 

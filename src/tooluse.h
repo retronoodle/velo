@@ -4,7 +4,7 @@
 #ifndef TOOLUSE_H
 #define TOOLUSE_H
 
-typedef enum { TOOL_GIT, TOOL_GH, TOOL_CURL, TOOL_CLIP } ToolId;
+typedef enum { TOOL_GIT, TOOL_GH, TOOL_CURL, TOOL_CLIP, TOOL_SQLITE } ToolId;
 
 /* Returns 1 when the named program is on PATH (an executable file). */
 int tool_exists(const char *name);

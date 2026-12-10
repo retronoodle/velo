@@ -40,3 +40,10 @@ test_gitstat
 test_gitstat.exe
 test_tooluse
 test_tooluse.exe
+*.recover
+test_agents
+test_agents.exe
+test_agent_claude
+test_agent_claude.exe
+test_agent_db
+test_agent_db.exe

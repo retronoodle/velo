@@ -54,6 +54,7 @@ const char *tool_hint(ToolId id) {
     case TOOL_GH:   return "gh not found. Install: winget install GitHub.cli";
     case TOOL_CURL: return "curl not found. Install: winget install cURL.cURL";
     case TOOL_CLIP: return "No clipboard tool needed on Windows.";
+    case TOOL_SQLITE: return "The agent pane isn't supported on Windows.";
     }
 #elif defined(__APPLE__)
     switch (id) {
@@ -61,6 +62,7 @@ const char *tool_hint(ToolId id) {
     case TOOL_GH:   return "gh not found. Install: brew install gh";
     case TOOL_CURL: return "curl not found. Install: brew install curl";
     case TOOL_CLIP: return "No clipboard tool needed on macOS.";
+    case TOOL_SQLITE: return "SQLite not found. Install: brew install sqlite";
     }
 #else
     switch (id) {
@@ -68,6 +70,7 @@ const char *tool_hint(ToolId id) {
     case TOOL_GH:   return "gh not found. See https://cli.github.com";
     case TOOL_CURL: return "curl not found. Install: sudo apt install curl";
     case TOOL_CLIP: return "No clipboard tool. Install wl-clipboard or xclip";
+    case TOOL_SQLITE: return "SQLite not found. Install: sudo apt install libsqlite3-0";
     }
 #endif
     return "External tool not found.";

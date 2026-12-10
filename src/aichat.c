@@ -1250,6 +1250,10 @@ void aichat_unfocus(void) {
     has_focus = 0;
 }
 
+void aichat_close(void) {
+    is_open = has_focus = 0;
+}
+
 void aichat_toggle(void) {
     init_once();
     if (!is_open) {

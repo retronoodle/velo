@@ -23,6 +23,7 @@
 #include "gitinfo.h"
 #include "ui.h"
 #include "aicomplete.h"
+#include "agentpane.h"
 #include "aichat.h"
 #include "sidebar.h"
 
@@ -239,7 +240,7 @@ int text_x0(void) {
 }
 
 int text_w(void) {
-    return screen_w - sidebar_width() - gutter_w() - aichat_width();
+    return screen_w - sidebar_width() - gutter_w() - aichat_width() - agentpane_width();
 }
 
 /* Draws one screen row of a file line. scroll_x and column positions are in
@@ -483,6 +484,7 @@ void refresh_screen() {
     draw_editor_area();
     sidebar_draw();
     aichat_draw();
+    agentpane_draw();
     draw_dropdown();
     draw_status_line();
 
@@ -510,7 +512,8 @@ void refresh_screen() {
     /* After a wheel scroll the cursor can be off screen: keep the hardware cursor hidden */
     int visible = chat_cursor || (editor.cursor_y >= editor.scroll_y &&
                   screen_y >= TEXT_TOP && screen_y < TEXT_TOP + TEXT_ROWS);
-    if (visible) fb_puts("\x1b[?25h");   // show cursor
+    /* The agent pane has no cursor of its own: hide it while the pane has focus */
+    if (visible && !agentpane_focused()) fb_puts("\x1b[?25h");   // show cursor
 
     // One write for the whole frame
     fb_flush();
@@ -664,6 +667,7 @@ void show_help(void) {
     printf("  Alt+B           - File tree sidebar ([+]/[-] expand, double-click or Enter opens; n new file, N new folder, c copy, v paste, h hide noise; right-click menu)\n");
     printf("  Alt+J           - AI chat sidebar (can read project files; ^S applies a proposed edit)\n");
     printf("  Alt+P           - Plan mode in the AI chat (read-only; ^S approves the plan)\n");
+    printf("  Alt+A           - Agent pane: Claude Code, OpenCode and Kilo in this folder (Enter = details)\n");
     printf("  Ctrl+Q          - Exit\n\n");
     printf("AI:\n");
     printf("  Set up once in Options > AI setup (provider, model, base URL, key).\n");
