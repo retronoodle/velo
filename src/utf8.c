@@ -169,82 +169,105 @@ int utf8_width(const char *text, int len) {
     return utf8_col(text, len, len);
 }
 
-/* Soft wrap: a row holds characters whose widths sum to at most tw. A character
-   that does not fit starts the next row (a wide one is never split). Every line
-   has at least one row, even when empty. */
-int utf8_wrap_rows(const char *text, int len, int tw) {
-    if (tw < 1) tw = 1;
-    int rows = 1, row_col = 0, abs_col = 0, pos = 0;
-    while (pos < len) {
+/* Soft wrap. The row starting at byte pos (display column abs_col) ends where the
+   next row starts. A row holds characters whose widths sum to at most tw. When the
+   next character does not fit, the break goes after the last space/tab in the row;
+   a space/tab that overflows hangs on this row instead. A word wider than the row
+   (no space to break at) is split where it overflows. A wide character is never
+   split. The first character of a row always goes on it. */
+static void wrap_next(const char *text, int len, int tw, int pos, int abs_col,
+                      int *end, int *end_col) {
+    int row_col = 0, c = abs_col, p = pos, brk = -1, brk_col = 0;
+    while (p < len) {
         int cp;
-        utf8_decode(text + pos, len - pos, &cp);
-        int w = utf8_cell_w(cp, abs_col);
+        int n = utf8_decode(text + p, len - p, &cp);
+        int w = utf8_cell_w(cp, c);
+        int blank = cp == ' ' || cp == '\t';
         if (row_col > 0 && row_col + w > tw) {
-            rows++;
-            row_col = 0;
+            if (blank) {                       /* the blank hangs on this row */
+                *end = p + n;
+                *end_col = c + w;
+                return;
+            }
+            if (brk > pos) {                   /* break after the last blank */
+                *end = brk;
+                *end_col = brk_col;
+                return;
+            }
+            *end = p;                          /* no blank: hard break */
+            *end_col = c;
+            return;
         }
         row_col += w;
-        abs_col += w;
-        pos = utf8_next(text, len, pos);
+        c += w;
+        p = utf8_next(text, len, p);
+        if (blank) {
+            brk = p;
+            brk_col = c;
+        }
     }
-    return rows;
+    *end = len;
+    *end_col = c;
+}
+
+/* Soft wrap at tw columns. Each line has at least one row. */
+int utf8_wrap_rows(const char *text, int len, int tw) {
+    if (tw < 1) tw = 1;
+    int rows = 1, pos = 0, col = 0;
+    for (;;) {
+        int end, end_col;
+        wrap_next(text, len, tw, pos, col, &end, &end_col);
+        if (end >= len) return rows;
+        rows++;
+        pos = end;
+        col = end_col;
+    }
 }
 
 void utf8_wrap_row(const char *text, int len, int tw, int row,
                    int *start, int *end, int *start_col) {
     if (tw < 1) tw = 1;
-    int r = 0, row_col = 0, abs_col = 0, pos = 0;
-    *start = row == 0 ? 0 : len;
+    int pos = 0, col = 0;
+    *start = len;
     *start_col = 0;
     *end = len;
-    while (pos < len) {
-        int cp;
-        utf8_decode(text + pos, len - pos, &cp);
-        int w = utf8_cell_w(cp, abs_col);
-        if (row_col > 0 && row_col + w > tw) {
-            r++;
-            row_col = 0;
-            if (r == row) {
-                *start = pos;
-                *start_col = abs_col;
-            }
-            if (r == row + 1) {
-                *end = pos;
-                return;
-            }
+    for (int r = 0;; r++) {
+        int e, e_col;
+        wrap_next(text, len, tw, pos, col, &e, &e_col);
+        if (r == row) {
+            *start = pos;
+            *start_col = col;
+            *end = e;
+            return;
         }
-        row_col += w;
-        abs_col += w;
-        pos = utf8_next(text, len, pos);
+        if (e >= len) return;                  /* past the last row */
+        pos = e;
+        col = e_col;
     }
 }
 
 void utf8_wrap_cursor(const char *text, int len, int tw, int byte,
                       int *row, int *col) {
     if (tw < 1) tw = 1;
-    int r = 0, row_col = 0, abs_col = 0, pos = 0;
-    while (pos < len && pos < byte) {
-        int cp;
-        utf8_decode(text + pos, len - pos, &cp);
-        int w = utf8_cell_w(cp, abs_col);
-        if (row_col > 0 && row_col + w > tw) {
-            r++;
-            row_col = 0;
-        }
-        row_col += w;
-        abs_col += w;
-        pos = utf8_next(text, len, pos);
+    int r = 0, pos = 0, start_col = 0;
+    int e, e_col;
+    /* A byte equal to a row's end belongs to the next row; the end of the text stays on the last row */
+    for (;;) {
+        wrap_next(text, len, tw, pos, start_col, &e, &e_col);
+        if (e >= len || byte < e) break;
+        pos = e;
+        start_col = e_col;
+        r++;
     }
-    /* The cursor sits before the character at byte, which may itself wrap */
-    if (pos < len) {
+    int c = start_col;
+    int p = pos;
+    while (p < len && p < byte) {
         int cp;
-        utf8_decode(text + pos, len - pos, &cp);
-        int w = utf8_cell_w(cp, abs_col);
-        if (row_col > 0 && row_col + w > tw) {
-            r++;
-            row_col = 0;
-        }
+        utf8_decode(text + p, len - p, &cp);
+        c += utf8_cell_w(cp, c);
+        p = utf8_next(text, len, p);
     }
+    int row_col = c - start_col;
     /* At the very end of a full row, keep the cursor on that row's last cell */
     if (row_col >= tw) row_col = tw - 1;
     *row = r;

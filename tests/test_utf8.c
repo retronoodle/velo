@@ -132,6 +132,52 @@ int main(void) {
     utf8_wrap_cursor(tw4, 4, 4, 2, &r, &c);   /* cursor before the 'b' is on row 1 col 0 */
     CHECK(r == 1 && c == 0);
 
+    /* word-boundary wrap: break after the last space that fits */
+    const char *hw = "hello world";
+    CHECK(utf8_wrap_rows(hw, 11, 8) == 2);
+    utf8_wrap_row(hw, 11, 8, 0, &st, &en, &sc);
+    CHECK(st == 0 && en == 6 && sc == 0);                     /* "hello " (blank hangs on row 0) */
+    utf8_wrap_row(hw, 11, 8, 1, &st, &en, &sc);
+    CHECK(st == 6 && en == 11 && sc == 6);                    /* "world" */
+    utf8_wrap_cursor(hw, 11, 8, 6, &r, &c);                   /* first char of the wrapped word */
+    CHECK(r == 1 && c == 0);
+    utf8_wrap_cursor(hw, 11, 8, 11, &r, &c);                  /* end of text */
+    CHECK(r == 1 && c == 5);
+
+    /* a word wider than the row still splits; the blank before it breaks first */
+    const char *mx = "ab cdefghijk";                          /* "ab " | "cdef" | "ghij" | "k" */
+    CHECK(utf8_wrap_rows(mx, 12, 4) == 4);
+    utf8_wrap_row(mx, 12, 4, 0, &st, &en, &sc);
+    CHECK(st == 0 && en == 3);
+    utf8_wrap_row(mx, 12, 4, 1, &st, &en, &sc);
+    CHECK(st == 3 && en == 7 && sc == 3);
+
+    /* a blank that overflows hangs on the row (no leading blank on the next row) */
+    const char *hg = "abcd efgh";
+    CHECK(utf8_wrap_rows(hg, 9, 4) == 2);
+    utf8_wrap_row(hg, 9, 4, 0, &st, &en, &sc);
+    CHECK(st == 0 && en == 5);
+    utf8_wrap_row(hg, 9, 4, 1, &st, &en, &sc);
+    CHECK(st == 5 && en == 9 && sc == 5);
+    utf8_wrap_cursor(hg, 9, 4, 5, &r, &c);
+    CHECK(r == 1 && c == 0);
+    const char *tail = "abcd ";                              /* trailing blank hangs: one row */
+    CHECK(utf8_wrap_rows(tail, 5, 4) == 1);
+
+    /* wide char with a blank: "a 日本" at width 3 -> "a " | "日" | "本" */
+    const char *wb = "a \xE6\x97\xA5\xE6\x9C\xAC";
+    CHECK(utf8_wrap_rows(wb, 8, 3) == 3);
+    utf8_wrap_row(wb, 8, 3, 1, &st, &en, &sc);
+    CHECK(st == 2 && en == 5 && sc == 2);
+
+    /* tab is a break point: "ab\tcd" at width 4 -> "ab\t" | "cd" */
+    const char *tbk = "ab\tcd";
+    CHECK(utf8_wrap_rows(tbk, 5, 4) == 2);
+    utf8_wrap_row(tbk, 5, 4, 1, &st, &en, &sc);
+    CHECK(st == 3 && en == 5 && sc == 4);
+    utf8_wrap_cursor(tbk, 5, 4, 3, &r, &c);
+    CHECK(r == 1 && c == 0);
+
     /* word movement on "  foo_1 += bar" */
     const char *w = "  foo_1 += bar";
     CHECK(utf8_word_right(w, 14, 0) == 7);     /* skips leading blanks, ends after foo_1 */

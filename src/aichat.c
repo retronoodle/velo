@@ -424,8 +424,13 @@ static void put_styled(const char *p, const unsigned char *st, int len, int cw) 
 
 /* Writes text[0..len) then pads with spaces to cw columns. */
 static void put_padded(const char *p, int len, int cw) {
+    int w = utf8_width(p, len);
+    if (w > cw) {                      /* a wrap row's hanging blank must not spill past the box */
+        len = utf8_byte_at_col(p, len, cw);
+        w = utf8_width(p, len);
+    }
     fb_write(p, len);
-    for (int w = utf8_width(p, len); w < cw; w++) fb_write(" ", 1);
+    for (; w < cw; w++) fb_write(" ", 1);
 }
 
 void aichat_draw(void) {
