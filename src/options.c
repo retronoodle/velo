@@ -18,7 +18,7 @@
 
 #define CONFIG_NAME ".velo_config"
 
-Options options = {4, 0, 0, 0, 1, 0, 1, "", "", "", ""};
+Options options = {4, 0, 3, 0, 1, 0, 1, "", "", "", ""};
 
 static const char *scheme_names[] = {"Default", "Blue", "Light", "Slate"};
 

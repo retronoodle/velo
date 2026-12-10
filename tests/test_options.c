@@ -20,7 +20,7 @@ static int checks = 0;
 static void reset_options(void) {
     options.tab_width = 4;
     options.crlf = 0;
-    options.scheme = 0;
+    options.scheme = 3;
     options.line_numbers = 0;
     options.syntax = 1;
     options.wrap = 0;
