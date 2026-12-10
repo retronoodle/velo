@@ -21,6 +21,7 @@
 #include "options.h"
 #include "clipboard.h"
 #include "clipcodec.h"
+#include "tooluse.h"
 
 static char *clip_text = NULL;
 static int clip_len = 0;
@@ -345,7 +346,9 @@ void clip_paste(void) {
         return;
     }
     if (!clip_text || clip_len == 0) {
-        show_message("Nothing to paste. Ctrl+Shift+V pastes from other apps.");
+        if (tool_clip_helper_missing())
+            show_message("Ctrl+Shift+V pastes from other apps. For Ctrl+V, install wl-clipboard or xclip.");
+        else show_message("Nothing to paste. Ctrl+Shift+V pastes from other apps.");
         return;
     }
     clip_paste_text(clip_text, clip_len);

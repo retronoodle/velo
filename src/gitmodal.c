@@ -28,6 +28,7 @@
 #include "options.h"
 #include "aiask.h"
 #include "aiwait.h"
+#include "tooluse.h"
 #include "viewer.h"
 #include "syntax.h"
 #include "gitmodal.h"
@@ -239,6 +240,10 @@ static void clear_output(void) {
 static void load_status(void) {
     clear_status();
     top = 0;
+    if (!tool_exists("git")) {   /* no git: show the install hint, run no git commands */
+        set_msg(tool_hint(TOOL_GIT));
+        return;
+    }
 
     char *out = NULL;
     int rc = run_cmd("git status --porcelain=v1 -b", &out);
@@ -1322,6 +1327,7 @@ static void do_push(void) {
 /* ---- Init and new GitHub remote ---- */
 
 static void do_init(void) {
+    if (!tool_exists("git")) { set_msg(tool_hint(TOOL_GIT)); return; }
     char ans[8] = "";
     if (!prompt_line("Create a git repo in this folder? (y/N): ", ans, sizeof ans)
         || (ans[0] != 'y' && ans[0] != 'Y')) {
@@ -1343,15 +1349,46 @@ static int valid_repo_name(const char *s) {
 }
 #endif
 
+#ifndef _WIN32
+/* Copies the first non-blank line of gh's output into dst, for a message row. */
+static void gh_first_line(const char *text, char *dst, size_t n) {
+    dst[0] = '\0';
+    if (!text) return;
+    while (*text == ' ' || *text == '\n' || *text == '\t') text++;
+    size_t i = 0;
+    while (text[i] && text[i] != '\n' && i + 1 < n) { dst[i] = text[i]; i++; }
+    dst[i] = '\0';
+    while (i > 0 && (dst[i - 1] == ' ' || dst[i - 1] == '\r' || dst[i - 1] == '\t')) dst[--i] = '\0';
+}
+#endif
+
 static void do_new_remote(void) {
 #ifdef _WIN32
     set_msg("Creating a GitHub remote is not supported on Windows yet.");
 #else
+    if (!tool_exists("gh")) { set_msg(tool_hint(TOOL_GH)); return; }
+    char *auth = NULL;   /* installed but not logged in: stop before asking anything */
+    int authed = (run_cmd("gh auth status", &auth) == 0);
+    if (!authed) {
+        if (auth && strstr(auth, "not logged")) {
+            set_msg("gh is not logged in. Run: gh auth login");
+        } else {
+            char first[MSG_MAX];
+            gh_first_line(auth, first, sizeof first);
+            char m[MSG_MAX];
+            snprintf(m, sizeof m, "Could not check gh login: %.200s", first[0] ? first : "no output");
+            set_msg(m);
+        }
+        free(auth);
+        return;
+    }
+    free(auth);
+
     char cwd[1024] = "";
     char name[101] = "";
     if (getcwd(cwd, sizeof cwd)) {
         const char *base = strrchr(cwd, '/');
-        snprintf(name, sizeof name, "%s", base ? base + 1 : cwd);
+        snprintf(name, sizeof name, "%.100s", base ? base + 1 : cwd);
     }
     if (!prompt_line_prefill("GitHub repo name: ", name, sizeof name)) {
         set_msg("Cancelled.");
@@ -1379,13 +1416,18 @@ static void do_new_remote(void) {
     int rc = run_argv("gh repo create", argv);
     load_status();
     if (rc == 127) {
-        set_msg("GitHub CLI (gh) not found. Install it and run gh auth login.");
+        set_msg(tool_hint(TOOL_GH));
+    } else if (rc != 0 && out_text && strstr(out_text, "not logged")) {
+        set_msg("gh is not logged in. Run: gh auth login");   /* token expired mid-run */
     } else if (rc == 0) {
         set_msg("Remote created and pushed.");
     } else if (have_origin) {
         set_msg("Remote created, but the push failed. Press P to retry.");
     } else {
-        set_msg("gh repo create failed. See the output panel.");
+        char first[MSG_MAX], m[MSG_MAX];
+        gh_first_line(out_text, first, sizeof first);
+        snprintf(m, sizeof m, "gh repo create failed: %.200s", first[0] ? first : "see the output panel");
+        set_msg(m);
     }
 #endif
 }

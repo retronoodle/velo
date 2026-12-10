@@ -65,6 +65,14 @@ velo itself needs nothing else. A few features call out to tools already on your
 | AI features | `curl` |
 | System clipboard paste on Linux | `wl-paste`, `xclip` or `xsel` |
 
+If a tool is missing, velo shows a one-line install hint in the message row. Install commands by OS:
+
+- **Debian/Ubuntu:** `sudo apt install git curl wl-clipboard` (or `xclip` on X11). For `gh`, see https://cli.github.com
+- **macOS:** `brew install git gh curl` (`pbpaste` is built in)
+- **Windows:** `winget install Git.Git GitHub.cli` (curl is included in Windows 10 and later)
+
+Run `gh auth login` once before using the GitHub remote feature (Alt+G, then N).
+
 ## Running
 
 ```sh

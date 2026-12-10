@@ -13,6 +13,7 @@
 #include "aiask.h"
 #include "aiasync.h"
 #include "options.h"
+#include "tooluse.h"
 
 #define AI_TIMEOUT_S 30
 #define AI_MAX_REPLY (1024 * 1024)
@@ -86,6 +87,11 @@ int aiasync_start(const char *system, const char *input, int max_tokens, char *e
     const char *key = options_ai_key();
     if (!key || !*key) {
         set_err(err, errsize, "No AI key set (Options > AI)");
+        return -1;
+    }
+
+    if (!tool_exists("curl")) {
+        set_err(err, errsize, tool_hint(TOOL_CURL));
         return -1;
     }
 

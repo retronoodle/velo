@@ -28,6 +28,7 @@
 #include "aiask.h"
 #include "aiwait.h"
 #include "options.h"
+#include "tooluse.h"
 
 #define AI_MAX_TOKENS 4096
 #define AI_CHAT_MAX_TOKENS 8192
@@ -164,6 +165,10 @@ static char *post_json(const char *body, char *err, int errsize) {
     char cmd[1600];
 
     set_err(err, errsize, "");
+    if (!tool_exists("curl")) {
+        set_err(err, errsize, tool_hint(TOOL_CURL));
+        return NULL;
+    }
 
     const char *provider = options.ai_provider;
     int anthropic = strcmp(provider, "anthropic") == 0;

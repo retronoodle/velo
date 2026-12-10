@@ -20,6 +20,7 @@
 #include "aiask.h"
 #include "aifetch.h"
 #include "aiweb.h"
+#include "tooluse.h"
 
 #define FETCH_TIMEOUT_S 20
 #define FETCH_MAX_BYTES (2 * 1024 * 1024)
@@ -107,6 +108,14 @@ char *aifetch_url(const char *start_url, int start) {
         snprintf(m, sizeof m, "cannot fetch: %s", why);
         return err_str(m);
     }
+    if (!tool_exists(
+#ifdef _WIN32
+             "curl.exe"
+#else
+             "curl"
+#endif
+             )) return err_str(tool_hint(TOOL_CURL));
+
     char pin[400] = "";
 #ifndef _WIN32
     if (!resolve_public(url, pin, sizeof pin, why, sizeof why)) {
